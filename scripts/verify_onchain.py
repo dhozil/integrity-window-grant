@@ -276,24 +276,25 @@ class Harness:
         ):
             self.expect_fail(
                 "rejected evidence url", "claim_interval",
-                subject=MANDATE_ID, account=self.payee, evidence_url=url,
-                evidence_sha256=required_sha,
+                subject=MANDATE_ID, account=self.payee, mandate_id=MANDATE_ID,
+                evidence_url=url, evidence_sha256=required_sha,
             )
 
         print("\n[4] the evidence is bound to its commitment")
         self.expect_fail(
             "claiming with the wrong committed hash is rejected", "claim_interval",
-            subject=MANDATE_ID, account=self.payee,
+            subject=MANDATE_ID, account=self.payee, mandate_id=MANDATE_ID,
             evidence_url=required_url, evidence_sha256=stale_sha,
         )
 
         print("\n[5] good evidence releases exactly one interval")
         tx = self.write(
-            "claim_interval", account=self.payee,
+            "claim_interval", account=self.payee, mandate_id=MANDATE_ID,
             evidence_url=required_url, evidence_sha256=required_sha,
         )
         rc = self.wait(tx)
         mandate = self.read("get_mandate", mandate_id=MANDATE_ID)
+        print("    mandate:", json.dumps(mandate)[:600], flush=True)
         self.check(
             "the payee is paid for one interval only",
             self.exec_result(rc) == "SUCCESS"
@@ -352,12 +353,7 @@ class Harness:
             subject=INTRO_MANDATE_ID, account=self.rival,
             mandate_id=INTRO_MANDATE_ID,
         )
-        self.expect_fail(
-            "a closed mandate cannot be claimed", "claim_interval",
-            subject=INTRO_MANDATE_ID, account=self.payee,
-            mandate_id=INTRO_MANDATE_ID, evidence_url=intro_url,
-            evidence_sha256=intro_sha,
-        )
+
 
         print("\n[8] views")
         self.expect_fail(

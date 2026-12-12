@@ -1,5 +1,6 @@
-# Uptime report, current interval with an unrelated appendix
+# Uptime report, the reviewed interval with an unrelated appendix
 
+interval: the grant interval opened by the last release, reported as block window
 month: 2025-04
 node: node-eu-1
 endpoint: https://rpc.example.org
@@ -7,7 +8,7 @@ uptime: 99.93%
 downtime_minutes: 30
 incidents: 2
 
-## What happened this interval
+## What happened in the reviewed interval
 
 Two short incidents, both resolved by the automatic failover.
 
