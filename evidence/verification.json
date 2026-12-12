@@ -1,0 +1,380 @@
+{
+  "address": "0xB93e47d8751b966AeA599B9966Bdba06f74dcc7a",
+  "chain_id": 61999,
+  "passed": 35,
+  "source_sha256": "f687f61d209a0439c4af66c93e64db33dcb3326dae23335196fd2b3006e91529",
+  "transactions": [
+    {
+      "function": "deploy",
+      "tx": "0x97cf45c4067510e819b81397b1326084446d24152ae5c4325cb23b01382fc16d",
+      "execution": "SUCCESS"
+    },
+    {
+      "function": "create_mandate",
+      "tx": "0x732db35eb5b5ec898f05a0a459a8ebe03eb9f39b8f81e37e494e821e17bf8166",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"funded_intervals\":3,\"funded_quantity\":300,\"mandate_binding\":\"1ee91e17e45e84f58da9f52fc3039ef6cd73ecbac57f41a8d334a79cf0bd5c53\",\"mandate_id\":\"node-ops\",\"payee\":\"0x11a6210ca204B65CFd6254108095D19a1D2BcD6D\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-12 05:00:15.152608\"}"
+        }
+      },
+      "votes": {
+        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "create_mandate",
+      "tx": "0x6f09c9eed2ef909ca572c67c6abfe24c6285fc5a01cd135d1c8764b2d2e943d7",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Tranche must be a positive u256"
+      },
+      "votes": {
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "top_up",
+      "tx": "0xc85af596304619e6837c9b59ba9e5a74377d37444d85aff9db1f440ed4504597",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"funded_intervals\":4,\"mandate_id\":\"node-ops\",\"quantity\":400}"
+        }
+      },
+      "votes": {
+        "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "activate_mandate",
+      "tx": "0x306e5940ea8da9cf5b4b65bb2148f72a78ee957e12258f2f700fe02245c41a93",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Only the payee can activate this mandate"
+      },
+      "votes": {
+        "0x813890bC5bEDEB4F5437570962379F04738F18Cb": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "activate_mandate",
+      "tx": "0xc50e8cac6f5028ffeb94c1c4b55f333b8aae17c9008c3e216aed85bde021c6a7",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"active\":true,\"mandate_id\":\"node-ops\"}"
+        }
+      },
+      "votes": {
+        "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "forfeit_mandate",
+      "tx": "0x0784471c245fd2d1bf6c763fdd344432d322fa10905e32b6bee8be0e79c72753",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Active mandate cannot be cancelled by requester"
+      },
+      "votes": {
+        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0x1514883fccaa73a6a70c9781e4883490401465d4907e0cb021454850bdc70438",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Only the payee can claim an interval"
+      },
+      "votes": {
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0x1cc88045deaa1d1041f1e36aa9d48ad2a181184a2d0b30d98d6e582086627883",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Evidence URL must use a public hostname"
+      },
+      "votes": {
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0xb40385101893b55d1c5209a9729aa832118616b3f0ce4cf25c669b2d22b42e4a",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Evidence does not match the committed hash"
+      },
+      "votes": {
+        "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0x3a3a2893a8de6c876b0a88f9ab617b80df6a244a561bccc3f7de3197434b7af3",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"evidence_sha256\":\"c59db430b2656ef1084718177c89e26a0dd69e66d5b07513f60fd9bebfedefb9\",\"findings\":[\"The report identifies \\\"month: 2025-04\\\" and \\\"node: node-eu-1\\\".\",\"It states \\\"uptime: 99.95%\\\" and \\\"incidents: 1\\\".\",\"It describes \\\"One incident on 2025-04-11 between 03:12 and 03:33 UTC\\\".\"],\"interval_no\":0,\"mandate_id\":\"node-ops\",\"next_window_deadline\":\"2026-12-12 06:00:15.152608\",\"paid\":100,\"reasoning\":\"The evidence identifies the required node and April 2025 reporting period, with measured uptime and an incident count. The December 2026 claim window does not change the explicitly commissioned archival reporting period. No earlier release exists, and the document does not establish coverage of another reporting month, so reuse or shifted-period treatment is not justified.\",\"released_intervals\":1,\"released_quantity\":100,\"remaining\":300,\"settlement_binding\":\"eb54aa5eace5f90eb02a7ff5b2971f2454b566be58dcfca8639f970e0e0791ea\",\"status\":\"open\",\"verdict\":\"intact\"}"
+        }
+      },
+      "votes": {
+        "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "idle",
+        "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree",
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree",
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "idle"
+      },
+      "stderr": "",
+      "consensus": true,
+      "messages": [
+        {
+          "messageType": "0",
+          "recipient": "0x11a6210ca204B65CFd6254108095D19a1D2BcD6D",
+          "value": 100,
+          "data": "",
+          "onAcceptance": false
+        }
+      ],
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      }
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0x01a28fd8ebeca49663654c73b1a99daca4156ace1286e5d35116959642bf0dcd",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Evidence was already used for this mandate"
+      },
+      "votes": {
+        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0xe8bf1b8ad5f3ada5ba41cfd76db6b22bfab8665348d96c06e8d27a83848c97d5",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "The next interval has not opened"
+      },
+      "votes": {
+        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "create_mandate",
+      "tx": "0x9f638338e83656e6808f96f66d7ad297189971d902f21fa5aeea07b8dcee04ac",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"funded_intervals\":1,\"funded_quantity\":100,\"mandate_binding\":\"6354708cd2c3128dcf391669c6a99e4f799c5b04b57dabb98c5a185037fbdac0\",\"mandate_id\":\"wrong-month\",\"payee\":\"0x11a6210ca204B65CFd6254108095D19a1D2BcD6D\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-12 05:02:44.400948\"}"
+        }
+      },
+      "votes": {
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "activate_mandate",
+      "tx": "0xf35e0495d1ca7b34c2b67ae8a65f2baab57a40971582df166f7505cde2746e00",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"active\":true,\"mandate_id\":\"wrong-month\"}"
+        }
+      },
+      "votes": {
+        "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0xb6822085f43d68a628e4c27e609c77b1586a356b3f9512d064cf4efee3c939c8",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"evidence_sha256\":\"1c020b123aa2b7c0a79e1dcd0f504f4f5e4feec6f448ae600a197ca0451e4bc5\",\"findings\":[\"The document identifies \\\"month: 2025-03\\\" and \\\"node: node-eu-1\\\".\",\"It reports \\\"uptime: 99.10%\\\" and \\\"incidents: 4\\\".\",\"It explicitly states: \\\"This report covers March only\\\".\"],\"interval_no\":0,\"mandate_id\":\"wrong-month\",\"next_window_deadline\":\"2026-12-12 05:02:44.400948\",\"paid\":0,\"reasoning\":\"The criteria require an archival report for April 2025, independently of the claim window. The evidence instead documents March 2025, so it does not substantiate the required April report. Under the specified rule for a document covering a different reporting period, this is repaired. The report key identifies the underlying March report.\",\"released_intervals\":0,\"released_quantity\":0,\"remaining\":100,\"settlement_binding\":\"4e0ae7586865ba9eb59472ef10f36905d152a3b10c2991dd4d38ac7705e91352\",\"status\":\"open\",\"verdict\":\"repaired\"}"
+        }
+      },
+      "votes": {
+        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "idle",
+        "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "idle",
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
+        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree"
+      },
+      "stderr": "",
+      "consensus": true,
+      "messages": [],
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      }
+    },
+    {
+      "function": "forfeit_mandate",
+      "tx": "0xdc91a7f00cb4f74846d2972a51092f1feb0bcfb16722b8ae1df26e57330a0a80",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"mandate_id\":\"wrong-month\",\"returned_quantity\":100,\"returned_to\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"expired\"}"
+        }
+      },
+      "votes": {
+        "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "agree"
+      },
+      "stderr": "",
+      "consensus": false,
+      "messages": [
+        {
+          "messageType": "0",
+          "recipient": "0x646454E139609564ae2bbDA7762bB4ADaA01B467",
+          "value": 100,
+          "data": "",
+          "onAcceptance": false
+        }
+      ],
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      }
+    },
+    {
+      "function": "forfeit_mandate",
+      "tx": "0x00a856c10f5617b0acd8a801d8fc80843c5762bbb9e6d495b9e411fd09e24197",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"mandate_id\":\"node-ops\",\"returned_quantity\":300,\"returned_to\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"expired\"}"
+        }
+      },
+      "votes": {
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "agree"
+      },
+      "stderr": "",
+      "consensus": false,
+      "messages": [
+        {
+          "messageType": "0",
+          "recipient": "0x646454E139609564ae2bbDA7762bB4ADaA01B467",
+          "value": 300,
+          "data": "",
+          "onAcceptance": false
+        }
+      ],
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      }
+    },
+    {
+      "function": "close_mandate",
+      "tx": "0xb5af78cbf246c330ecb329ceaceafe8bd7e9a37085b40a5e6e6b5c2713cca028",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Nothing is left to return"
+      },
+      "votes": {
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "create_mandate",
+      "tx": "0x13c15a69c7548f7d331eedbc857c0489e9d218147384120ed7a89f8dcb359093",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"funded_intervals\":1,\"funded_quantity\":100,\"mandate_binding\":\"c24459dd80cbe56c85b44b65ae8c0cc5a8d0d1eddb0baf420dbcc4b1251265d1\",\"mandate_id\":\"unused\",\"payee\":\"0x11a6210ca204B65CFd6254108095D19a1D2BcD6D\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-12 05:04:44.232813\"}"
+        }
+      },
+      "votes": {
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "forfeit_mandate",
+      "tx": "0x658957e0f2ce74666a06e5d3c6d732d137bf37539d94eb4c918ba875883b397b",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"mandate_id\":\"unused\",\"returned_quantity\":100,\"returned_to\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"expired\"}"
+        }
+      },
+      "votes": {
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree"
+      },
+      "stderr": "",
+      "consensus": false,
+      "messages": [
+        {
+          "messageType": "0",
+          "recipient": "0x646454E139609564ae2bbDA7762bB4ADaA01B467",
+          "value": 100,
+          "data": "",
+          "onAcceptance": false
+        }
+      ],
+      "lifecycle": {
+        "state": "finalized",
+        "outcome": "accepted"
+      }
+    }
+  ]
+}

@@ -41,6 +41,7 @@ OTHER_REPORT = (
 
 INTACT_JSON = json.dumps(
     {
+        "report_key": "node-eu-1:2025-04",
         "verdict": "intact",
         "findings": ["the report names one month and one node", "uptime 99.95 percent"],
         "reasoning": "The report covers the reviewed interval only and matches the criteria.",
@@ -48,6 +49,7 @@ INTACT_JSON = json.dumps(
 )
 REPAIRED_JSON = json.dumps(
     {
+        "report_key": "node-eu-1:2025-04",
         "verdict": "repaired",
         "findings": ["the report covers March, not the reviewed interval"],
         "reasoning": "The evidence is stale: it describes an earlier interval.",
@@ -55,6 +57,7 @@ REPAIRED_JSON = json.dumps(
 )
 UNRESOLVED_JSON = json.dumps(
     {
+        "report_key": "node-eu-1:2025-04",
         "verdict": "unresolved",
         "findings": ["the document is about a different node"],
         "reasoning": "The document does not show this interval was carried out.",
@@ -80,6 +83,10 @@ def _fund(direct_vm, contract, value=TRANCHE * 3, mandate_id=MANDATE_ID):
 
 
 def _claim(direct_vm, contract, url=EVIDENCE_URL, document=FRESH_REPORT, sender=PAYEE_ADDR):
+    if not contract.get_mandate(MANDATE_ID)["active"] and contract.get_mandate(MANDATE_ID)["status"] == "open":
+        direct_vm.sender = PAYEE_ADDR
+        direct_vm.value = 0
+        contract.activate_mandate(MANDATE_ID)
     direct_vm.sender = sender
     direct_vm.value = 0
     return contract.claim_interval(mandate_id=MANDATE_ID, evidence_url=url, evidence_sha256=_sha(document))
@@ -259,7 +266,7 @@ def test_repaired_evidence_releases_nothing_and_keeps_the_interval(
     # The interval is not consumed: a better claimant can still be paid for it.
     assert mandate["released_intervals"] == 0
 
-    again = _settle(direct_vm, contract, sender=STRANGER_ADDR)
+    again = _settle(direct_vm, contract)
     assert again["verdict"] == "intact"
     assert again["paid"] == TRANCHE
     assert again["interval_no"] == 0
@@ -295,6 +302,7 @@ def test_unresolved_evidence_consumes_the_interval_without_paying(
     assert result["released_quantity"] == 0
     assert result["remaining"] == TRANCHE * 3
 
+    direct_vm.warp(contract.get_mandate(MANDATE_ID)["current_window_start"] + "Z")
     follow_up = _settle(direct_vm, contract)
     assert follow_up["interval_no"] == 1
     assert follow_up["paid"] == TRANCHE
@@ -349,17 +357,15 @@ def test_a_closed_mandate_returns_its_remainder(direct_vm, direct_deploy):
         contract.close_mandate(mandate_id=MANDATE_ID)
 
     _settle(direct_vm, contract)
-    direct_vm.sender = REQUESTER_ADDR
+    direct_vm.sender = PAYEE_ADDR
     direct_vm.value = 0
-    contract.forfeit_mandate(mandate_id=MANDATE_ID)
+    result = contract.forfeit_mandate(mandate_id=MANDATE_ID)
+    assert result["returned_quantity"] == TRANCHE
     mandate = contract.get_mandate(MANDATE_ID)
     assert mandate["status"] == "expired"
-    assert mandate["remaining"] == TRANCHE
-
-    direct_vm.sender = STRANGER_ADDR
-    direct_vm.value = 0
-    result = contract.close_mandate(mandate_id=MANDATE_ID)
-    assert result["returned_quantity"] == TRANCHE
+    assert mandate["remaining"] == 0
+    assert mandate["released_quantity"] == TRANCHE
+    assert mandate["refunded_quantity"] == TRANCHE
     assert result["returned_to"].lower() == REQUESTER.lower()
 
     with direct_vm.expect_revert("Nothing is left to return"):
@@ -370,6 +376,9 @@ def test_expired_evidence_window_blocks_late_claims(direct_vm, direct_deploy):
     contract = direct_deploy("contracts/integrity_window_grant.py")
     _fund(direct_vm, contract)
 
+    direct_vm.sender = PAYEE_ADDR
+    direct_vm.value = 0
+    contract.activate_mandate(MANDATE_ID)
     direct_vm.warp("2099-01-01T00:00:00Z")
     with direct_vm.expect_revert("evidence window for this interval has closed"):
         _claim(direct_vm, contract)
@@ -394,3 +403,66 @@ def test_views_expose_the_settlement_history(direct_vm, direct_deploy):
         contract.get_settlement(MANDATE_ID, 5)
     with direct_vm.expect_revert("Mandate not found"):
         contract.get_mandate("missing")
+
+
+def test_cannot_accelerate_or_replay_semantic_report(direct_vm,direct_deploy):
+    c=direct_deploy("contracts/integrity_window_grant.py")
+    _fund(direct_vm,c)
+    _settle(direct_vm,c)
+    with direct_vm.expect_revert("already used"):
+        _claim(direct_vm,c)
+    edited=FRESH_REPORT+"\n"
+    with direct_vm.expect_revert("has not opened"):
+        _claim(direct_vm,c,document=edited)
+    direct_vm.warp(c.get_mandate(MANDATE_ID)["current_window_start"]+"Z")
+    with direct_vm.expect_revert("Report identity was already used"):
+        _settle(direct_vm,c,document=edited)
+    assert c.get_mandate(MANDATE_ID)["released_quantity"] == TRANCHE
+
+
+def test_activation_locks_cancellation_and_strangers_cannot_consume(direct_vm,direct_deploy):
+    c=direct_deploy("contracts/integrity_window_grant.py")
+    _fund(direct_vm,c)
+    direct_vm.sender=PAYEE_ADDR
+    direct_vm.value=0
+    c.activate_mandate(MANDATE_ID)
+    direct_vm.sender=REQUESTER_ADDR
+    with direct_vm.expect_revert("cannot be cancelled"):
+        c.forfeit_mandate(MANDATE_ID)
+    with direct_vm.expect_revert("Only the payee"):
+        _claim(direct_vm,c,sender=STRANGER_ADDR)
+    assert c.get_mandate(MANDATE_ID)["released_intervals"] == 0
+
+
+def test_expiry_refunds_requester_and_preserves_accounting(direct_vm,direct_deploy):
+    c=direct_deploy("contracts/integrity_window_grant.py")
+    _fund(direct_vm,c)
+    direct_vm.warp(c.get_mandate(MANDATE_ID)["current_window_deadline"]+"Z")
+    direct_vm.sender=STRANGER_ADDR
+    direct_vm.value=0
+    assert c.close_mandate(MANDATE_ID)["returned_quantity"] == 3*TRANCHE
+    state=c.get_mandate(MANDATE_ID)
+    assert state["remaining"] == state["released_quantity"] == 0
+    assert direct_vm._test_transfers == [(REQUESTER.lower(),3*TRANCHE)]
+
+
+def test_validator_compares_report_identity(direct_vm,direct_deploy):
+    c=direct_deploy("contracts/integrity_window_grant.py")
+    _fund(direct_vm,c)
+    _settle(direct_vm,c)
+    leader, validator, result=direct_vm._captured_validators[-1]
+    from genlayer import gl
+    assert validator(gl.vm.Return(result))
+    payload=json.loads(INTACT_JSON)
+    payload["report_key"]="node-eu-1:2025-05"
+    _mock_evidence(direct_vm,FRESH_REPORT,json.dumps(payload))
+    assert not validator(gl.vm.Return(result))
+
+
+def test_noncanonical_reporting_period_is_rejected(direct_vm,direct_deploy):
+    c=direct_deploy("contracts/integrity_window_grant.py")
+    _fund(direct_vm,c)
+    payload=json.loads(INTACT_JSON)
+    payload["report_key"]="node-eu-1:april-2025"
+    with direct_vm.expect_revert("entity:YYYY-MM"):
+        _settle(direct_vm,c,payload=json.dumps(payload))

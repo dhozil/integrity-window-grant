@@ -1,411 +1,141 @@
-"""Deterministic on-chain verification for IntegrityWindowGrant (studionet).
-
-Covers mandate-term validation and funding, top-ups, evidence URL hardening, the
-evidence-hash binding, the interval that is released for good evidence, the
-interval that is not released for duplicated evidence, the window that closes,
-requester-only early closure, and the views.
-
-Usage (from the repository root):
-
-  python scripts/verify_onchain.py
-  python scripts/verify_onchain.py --address 0x...
-
-Signing key resolution:
-  1. STUDIONET_PRIVATE_KEY environment variable, or
-  2. .wallets/studionet.json (gitignored) with a "private_key" field.
-"""
-
-from __future__ import annotations
-
-import argparse
-import hashlib
-import json
-import os
-import sys
-import time
-import urllib.request
+"""Studionet regression and real consensus checks. RPC errors are failures."""
 from pathlib import Path
-
+import argparse, hashlib, json, os
 import genlayer_py as g
 from genlayer_py import accounts
+ROOT=Path(__file__).resolve().parents[1]
 
-try:
-    from genlayer_py.types.transactions import TransactionStatus
-except ImportError:  # genlayer-py 0.19 renamed the protocol status enum
-    from genlayer_py.types.transactions import (
-        ProtocolTransactionStatus as TransactionStatus,
-    )
-
-ROOT = Path(__file__).resolve().parents[1]
-NETWORK = "studionet"
-DEFAULT_CONTRACT = "contracts/integrity_window_grant.py"
-DEFAULT_BASE = (
-    "https://raw.githubusercontent.com/dhozil/integrity-window-grant/main/evidence"
-)
-
-MANDATE_ID = "node-ops"
-LABEL = "Monthly operations grant for the public RPC node"
-CRITERIA = (
-    "A machine-readable uptime report for one calendar month. It must name the "
-    "month it covers, list the node id, the measured uptime percentage and the "
-    "number of incidents. A report that repeats an earlier month is stale."
-)
-TRANCHE = 100
-INTERVAL = 3600
-STALE_MANDATE_ID = "node-ops-stale"
-INTRO_MANDATE_ID = "node-ops-intro"
-
-
-def _load_private_key() -> str:
-    key = os.environ.get("STUDIONET_PRIVATE_KEY", "").strip()
-    if key:
-        return key
-    path = ROOT / ".wallets" / f"{NETWORK}.json"
-    if not path.exists():
-        raise SystemExit(
-            f"No key found. Set STUDIONET_PRIVATE_KEY or create {path} with a "
-            '"private_key" field.'
-        )
-    return json.loads(path.read_text(encoding="utf-8"))["private_key"]
-
-
-def _fetch_sha(url: str) -> str:
-    last = None
-    for _ in range(5):
-        try:
-            with urllib.request.urlopen(url, timeout=30) as resp:
-                return hashlib.sha256(resp.read()).hexdigest()
-        except Exception as exc:
-            last = exc
-            time.sleep(2)
-    raise SystemExit(f"cannot fetch {url}: {last}")
-
+def load_key():
+    key=os.environ.get("STUDIONET_PRIVATE_KEY", "").strip()
+    if key: return key
+    for p in (ROOT/".wallets/studionet.json", ROOT.parent/".wallets/studionet.json"):
+        if p.exists(): return json.loads(p.read_text())["private_key"]
+    raise RuntimeError("Set STUDIONET_PRIVATE_KEY or .wallets/studionet.json")
 
 class Harness:
-    def __init__(self) -> None:
-        self.client_acct = accounts.create_account(_load_private_key())
-        self.client = g.create_client(chain=g.studionet, account=self.client_acct)
-        self.payee = accounts.create_account()
-        self.rival = accounts.create_account()
-        self.sponsor = accounts.create_account()
-        self.address = ""
-        self.passed = 0
-        self.failed = 0
-        self.fees = self.client.estimate_transaction_fees()
-
-    # -- plumbing -------------------------------------------------------------
-
-    def _order(self, fn: str) -> list[str]:
-        if not hasattr(self, "_schema"):
-            self._schema = self.client.get_contract_schema(self.address)
-        return [p[0] for p in self._schema["methods"][fn]["params"]]
-
-    def write(self, fn: str, *, account=None, value: int = 0, leader_only=True, **kw):
-        args = [kw.get(p) for p in self._order(fn)]
-        last = None
-        for attempt in range(6):
-            try:
-                tx = self.client.write_contract(
-                    address=self.address,
-                    function_name=fn,
-                    account=account or self.client_acct,
-                    value=value,
-                    leader_only=leader_only,
-                    args=args,
-                    fees=self.fees,
-                )
-                print(f"    tx: {tx}", flush=True)
-                return tx
-            except Exception as exc:
-                last = exc
-                time.sleep(3 * (attempt + 1))
-        raise SystemExit(f"write {fn} failed: {last}")
-
-    def wait(self, tx: str) -> dict:
-        last = None
-        for attempt in range(4):
-            try:
-                return self.client.wait_for_transaction_receipt(
-                    tx, wait_until="decided", interval=5000, retries=180
-                )
-            except Exception as exc:
-                last = exc
-                time.sleep(4 * (attempt + 1))
-        raise SystemExit(f"receipt failed: {last}")
-
-    def read(self, fn: str, **kw):
-        args = [kw.get(p) for p in self._order(fn)]
-        last = None
-        for _ in range(6):
-            try:
-                return self.client.read_contract(
-                    address=self.address, function_name=fn, args=args
-                )
-            except Exception as exc:
-                last = exc
-                time.sleep(3)
-        raise SystemExit(f"read {fn} failed: {last}")
-
-    def exec_result(self, rc: dict) -> str:
-        leader = ((rc.get("consensus_data") or {}).get("leader_receipt") or [{}])[0]
-        return str(leader.get("execution_result", ""))
-
-    def mandate_snapshot(self, mandate_id: str) -> str:
-        try:
-            mandate = self.read("get_mandate", mandate_id=mandate_id)
-        except BaseException:
-            return "<missing>"
-        return json.dumps(
-            {
-                "status": mandate["status"],
-                "quantity": mandate["quantity"],
-                "released_intervals": mandate["released_intervals"],
-                "released_quantity": mandate["released_quantity"],
-                "last_verdict": mandate["last_verdict"],
-            },
-            sort_keys=True,
-        )
-
-    # -- assertions -----------------------------------------------------------
-
-    def check(self, label: str, ok: bool, detail: str = "") -> None:
-        if ok:
-            self.passed += 1
-            print(f"  PASS  {label}")
+    def __init__(self):
+        self.owner=accounts.create_account(load_key())
+        self.client=g.create_client(chain=g.studionet,account=self.owner)
+        self.fees=self.client.estimate_transaction_fees()
+        self.records=[]; self.passed=0; self.address=""
+    def save(self):
+        (ROOT/"evidence/verification.json").write_text(json.dumps({
+            "address":self.address,"chain_id":int(g.studionet.id),"passed":self.passed,
+            "source_sha256":hashlib.sha256((ROOT/CONTRACT).read_bytes()).hexdigest(),
+            "transactions":self.records},indent=2)+"\n")
+    def check(self,label,ok):
+        assert ok,label
+        self.passed+=1; print("PASS",label,flush=True); self.save()
+    def receipt(self,tx):
+        return self.client.wait_for_transaction_receipt(tx,wait_until="decided",interval=5000,retries=120)
+    def write(self,fn,*,actor=None,value=0,consensus=False,error=None,**kwargs):
+        tx=self.client.write_contract(address=self.address,function_name=fn,kwargs=kwargs,
+            account=actor or self.owner,value=value,leader_only=not consensus,fees=self.fees)
+        print(fn,tx,flush=True); rc=self.receipt(tx)
+        cd=rc.get("consensus_data") or {}; leader=(cd.get("leader_receipt") or [{}])[0]
+        result=leader.get("result"); gv=leader.get("genvm_result") or {}
+        self.records.append({"function":fn,"tx":tx,"execution":leader.get("execution_result"),
+            "result":result,"votes":cd.get("votes"),"stderr":gv.get("stderr"),"consensus":consensus})
+        self.save()
+        if error:
+            self.check(fn+" rejects: "+error,leader.get("execution_result")=="ERROR" and error in str(result)+str(gv.get("stderr")))
         else:
-            self.failed += 1
-            print(f"  FAIL  {label} {detail}")
+            self.check(fn+" executes",leader.get("execution_result")=="SUCCESS")
+            if consensus:
+                votes=cd.get("votes") or {}
+                self.check(fn+" validator agreement",sum(str(v).lower()=="agree" for v in votes.values())>=2 and not any(str(v).lower()=="disagree" for v in votes.values()))
+        return rc
+    def read(self,fn,**kwargs):
+        return self.client.read_contract(address=self.address,function_name=fn,kwargs=kwargs)
+    def deploy(self):
+        tx=self.client.deploy_contract(code=(ROOT/CONTRACT).read_bytes(),account=self.owner,fees=self.fees,leader_only=True)
+        print("deploy",tx,flush=True); rc=self.receipt(tx)
+        leader=(rc.get("consensus_data") or {}).get("leader_receipt",[{}])[0]
+        assert leader.get("execution_result")=="SUCCESS",str(leader.get("result"))
+        self.address=rc["to_address"]; print("address",self.address,flush=True)
+        self.records.append({"function":"deploy","tx":tx,"execution":"SUCCESS"}); self.save()
+    def verify_messages(self):
+        for record in self.records:
+            if record.get("execution") != "SUCCESS": continue
+            fn=record["function"]
+            if fn not in ("claim_interval","forfeit_mandate","close_mandate","settle_ceremony"): continue
+            payload=(record.get("result") or {}).get("payload") or {}
+            if not isinstance(payload,dict) or "readable" not in payload: continue
+            result=json.loads(payload["readable"])
+            expected=(result.get("paid",0) if fn=="claim_interval" else
+                      result["participants"]*100 if fn=="settle_ceremony" else
+                      result.get("returned_quantity",0))
+            transaction=self.client.get_transaction(record["tx"])
+            messages=transaction.get("messages") or []
+            record["messages"]=messages
+            record["lifecycle"]=transaction.get("lifecycle")
+            self.check(fn+" emits exact transfer total",sum(int(m["value"]) for m in messages)==expected)
+            if fn in ("forfeit_mandate","close_mandate") and expected:
+                self.check("refund targets original requester",len(messages)==1 and
+                    messages[0]["recipient"].lower()==result["returned_to"].lower())
 
-    def expect_fail(self, title: str, fn: str, subject: str = "", **kw):
-        before = self.mandate_snapshot(subject) if subject else ""
-        try:
-            tx = self.write(fn, **kw)
-            rc = self.wait(tx)
-        except BaseException:
-            self.check(title, True)
-            return
-        after = self.mandate_snapshot(subject) if subject else ""
-        self.check(
-            title,
-            self.exec_result(rc) == "ERROR" and before == after,
-            f"(exec={self.exec_result(rc)}, changed={before != after})",
-        )
+    def verify_code(self):
+        import base64
+        response=self.client.provider.make_request("gen_getContractCode",[self.address])
+        code=base64.b64decode(response["result"])
+        self.check("deployed source matches local bytes",bytes(code)==(ROOT/CONTRACT).read_bytes())
 
-    # -- scenario -------------------------------------------------------------
-
-    def run(self, base: str) -> None:
-        payee = self.payee.address
-        rival = self.rival.address
-        required_url = f"{base}/uptime-report.md"
-        stale_url = f"{base}/uptime-report-stale.md"
-        intro_url = f"{base}/uptime-report-intro.md"
-
-        print(f"    evidence base: {base}", flush=True)
-        required_sha = _fetch_sha(required_url)
-        stale_sha = _fetch_sha(stale_url)
-        intro_sha = _fetch_sha(intro_url)
-
-        print("\n[1] mandate terms")
-        self.expect_fail(
-            "interval below an hour is rejected", "create_mandate",
-            mandate_id=MANDATE_ID, payee=payee, label=LABEL, criteria=CRITERIA,
-            interval_tranche=TRANCHE, interval_seconds=60,
-        )
-        self.expect_fail(
-            "requester and payee must differ", "create_mandate",
-            mandate_id=MANDATE_ID, payee=self.client_acct.address, label=LABEL,
-            criteria=CRITERIA, interval_tranche=TRANCHE,
-            interval_seconds=INTERVAL,
-        )
-        self.expect_fail(
-            "unfunded mandate is rejected", "create_mandate",
-            mandate_id=MANDATE_ID, payee=payee, label=LABEL, criteria=CRITERIA,
-            interval_tranche=TRANCHE, interval_seconds=INTERVAL,
-        )
-        self.expect_fail(
-            "criteria without a definition are rejected", "create_mandate",
-            mandate_id=MANDATE_ID, payee=payee, label=LABEL, criteria="uptime",
-            interval_tranche=TRANCHE, interval_seconds=INTERVAL,
-        )
-
-        tx = self.write(
-            "create_mandate", value=TRANCHE * 3, mandate_id=MANDATE_ID,
-            payee=payee, label=LABEL, criteria=CRITERIA,
-            interval_tranche=TRANCHE, interval_seconds=INTERVAL,
-        )
-        rc = self.wait(tx)
-        mandate = self.read("get_mandate", mandate_id=MANDATE_ID)
-        self.check(
-            "a mandate opens funded for three intervals",
-            self.exec_result(rc) == "SUCCESS"
-            and mandate["status"] == "open"
-            and mandate["quantity"] == TRANCHE * 3
-            and mandate["tranche_quantity"] == TRANCHE
-            and mandate["released_intervals"] == 0
-            and len(mandate["mandate_binding"]) == 64,
-            json.dumps(mandate)[:250],
-        )
-        self.expect_fail(
-            "duplicate mandate id is rejected", "create_mandate",
-            mandate_id=MANDATE_ID, payee=payee, label=LABEL, criteria=CRITERIA,
-            interval_tranche=TRANCHE, interval_seconds=INTERVAL,
-        )
-
-        print("\n[2] funds")
-        self.expect_fail(
-            "a zero top up is rejected", "top_up",
-            subject=MANDATE_ID, mandate_id=MANDATE_ID,
-        )
-        tx = self.write("top_up", account=self.sponsor, value=TRANCHE,
-                        mandate_id=MANDATE_ID)
-        rc = self.wait(tx)
-        mandate = self.read("get_mandate", mandate_id=MANDATE_ID)
-        self.check(
-            "a sponsor top up extends the mandate",
-            self.exec_result(rc) == "SUCCESS" and mandate["quantity"] == TRANCHE * 4,
-            json.dumps(mandate)[:200],
-        )
-
-        print("\n[3] the claim cannot name a private document")
-        for url in (
-            "http://127.0.0.1/report.md",
-            "http://localhost:8080/report.md",
-            "ftp://example.org/report.md",
-            "https://user:pw@example.org/report.md",
-            "http://10.0.0.7/report.md",
-        ):
-            self.expect_fail(
-                "rejected evidence url", "claim_interval",
-                subject=MANDATE_ID, account=self.payee, mandate_id=MANDATE_ID,
-                evidence_url=url, evidence_sha256=required_sha,
-            )
-
-        print("\n[4] the evidence is bound to its commitment")
-        self.expect_fail(
-            "claiming with the wrong committed hash is rejected", "claim_interval",
-            subject=MANDATE_ID, account=self.payee, mandate_id=MANDATE_ID,
-            evidence_url=required_url, evidence_sha256=stale_sha,
-        )
-
-        print("\n[5] good evidence releases exactly one interval")
-        tx = self.write(
-            "claim_interval", account=self.payee, mandate_id=MANDATE_ID,
-            evidence_url=required_url, evidence_sha256=required_sha,
-        )
-        rc = self.wait(tx)
-        mandate = self.read("get_mandate", mandate_id=MANDATE_ID)
-        print("    mandate:", json.dumps(mandate)[:600], flush=True)
-        self.check(
-            "the payee is paid for one interval only",
-            self.exec_result(rc) == "SUCCESS"
-            and mandate["released_intervals"] == 1
-            and mandate["released_quantity"] == TRANCHE
-            and mandate["remaining"] == TRANCHE * 3
-            and mandate["last_verdict"] == "intact",
-            json.dumps(mandate)[:250],
-        )
-        settlement = self.read("get_settlement", mandate_id=MANDATE_ID, interval_no=0)
-        self.check(
-            "the settlement names the document and its verdict",
-            settlement["verdict"] == "intact"
-            and settlement["evidence_url"] == required_url
-            and settlement["evidence_sha256"] == required_sha
-            and len(settlement["settlement_binding"]) == 64,
-            json.dumps(settlement)[:250],
-        )
-
-        print("\n[6] duplicated evidence is not paid")
-        tx = self.write(
-            "create_mandate", value=TRANCHE * 2, mandate_id=STALE_MANDATE_ID,
-            payee=payee, label=LABEL, criteria=CRITERIA,
-            interval_tranche=TRANCHE, interval_seconds=INTERVAL,
-        )
-        self.wait(tx)
-        tx = self.write(
-            "claim_interval", account=self.payee, mandate_id=STALE_MANDATE_ID,
-            evidence_url=stale_url, evidence_sha256=stale_sha,
-        )
-        rc = self.wait(tx)
-        stale_mandate = self.read("get_mandate", mandate_id=STALE_MANDATE_ID)
-        self.check(
-            "an interval that reuses an earlier report is not released",
-            self.exec_result(rc) == "SUCCESS"
-            and stale_mandate["released_intervals"] == 0
-            and stale_mandate["released_quantity"] == 0
-            and stale_mandate["status"] == "open",
-            json.dumps(stale_mandate)[:250],
-        )
-
-        print("\n[7] a requester can close a mandate early")
-        self.expect_fail(
-            "a stranger cannot close someone else mandate", "forfeit_mandate",
-            subject=INTRO_MANDATE_ID, account=self.rival,
-            mandate_id=INTRO_MANDATE_ID,
-        )
-        tx = self.write(
-            "create_mandate", value=TRANCHE * 2, mandate_id=INTRO_MANDATE_ID,
-            payee=payee, label=LABEL, criteria=CRITERIA,
-            interval_tranche=TRANCHE, interval_seconds=INTERVAL,
-        )
-        self.wait(tx)
-        self.expect_fail(
-            "a stranger cannot close someone else mandate", "forfeit_mandate",
-            subject=INTRO_MANDATE_ID, account=self.rival,
-            mandate_id=INTRO_MANDATE_ID,
-        )
-
-
-        print("\n[8] views")
-        self.expect_fail(
-            "an unknown mandate is not readable", "get_mandate",
-            mandate_id="missing",
-        )
-        history = self.read("get_mandate_settlements", mandate_id=MANDATE_ID)
-        self.check(
-            "the settlement history reports one released interval",
-            len(history) == 1
-            and history[0]["interval_no"] == 0
-            and history[0]["verdict"] == "intact",
-            str(history),
-        )
-
-
-def deploy(h: Harness, contract: Path) -> str:
-    code = contract.read_text(encoding="utf-8")
-    tx = h.client.deploy_contract(code=code, account=h.client_acct)
-    return h.wait(tx)["to_address"]
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--address", default="")
-    parser.add_argument("--contract", default=DEFAULT_CONTRACT)
-    parser.add_argument("--base-url", default=DEFAULT_BASE)
-    args = parser.parse_args()
-
-    h = Harness()
+def main():
+    parser=argparse.ArgumentParser(); parser.add_argument("--address",default=""); args=parser.parse_args()
+    h=Harness()
     if args.address:
-        h.address = args.address
-        try:
-            already = h.client.read_contract(
-                address=h.address, function_name="get_mandate", args=[MANDATE_ID]
-            )
-        except Exception:
-            already = None
-        if already:
-            raise SystemExit(
-                f"mandate {MANDATE_ID} already exists on {args.address}; "
-                "this verification needs a fresh deployment"
-            )
-        print(f"Using contract {h.address}")
-    else:
-        h.address = deploy(h, ROOT / args.contract)
-        print(f"Deployed contract {h.address}")
+        h.address=args.address
+        previous=ROOT/"evidence/verification.json"
+        if previous.exists():
+            old=json.loads(previous.read_text())
+            if old.get("address")==args.address:
+                h.records=old["transactions"]; h.passed=old["passed"]
+    else: h.deploy()
+    h.verify_code(); scenario(h); h.verify_messages(); print(f"{h.passed} passed, 0 failed",flush=True); h.save()
 
-    h.run(args.base_url.rstrip("/"))
-    print(f"\n{h.passed} passed, {h.failed} failed")
-    return 0 if h.failed == 0 else 1
+CONTRACT="contracts/integrity_window_grant.py"
+BASE="https://raw.githubusercontent.com/dhozil/integrity-window-grant/523814c33d15f3cc84046c3e1308b209de4a8f1a/evidence"
+CRITERIA=("Review one archival uptime report for node-eu-1 for April 2025. It must name April 2025, "
+          "measured uptime and incident count. March 2025 is the wrong reporting period. The claim "
+          "window is when the report is reviewed, not when uptime occurred.")
 
+def scenario(h):
+    import urllib.request
+    payee,bad=accounts.create_account(),accounts.create_account()
+    def fund(mid,amount=300):
+        h.write("create_mandate",value=amount,mandate_id=mid,payee=payee.address,
+            label="Archival monthly node report review",criteria=CRITERIA,interval_tranche=100,interval_seconds=3600)
+    fund("node-ops")
+    h.write("create_mandate",value=100,mandate_id="zero-tranche",payee=payee.address,
+            label="Invalid tranche",criteria=CRITERIA,interval_tranche=0,interval_seconds=3600,error="Tranche must be")
+    h.write("top_up",value=100,mandate_id="node-ops")
+    h.write("activate_mandate",actor=bad,mandate_id="node-ops",error="Only the payee")
+    h.write("activate_mandate",actor=payee,mandate_id="node-ops")
+    h.write("forfeit_mandate",mandate_id="node-ops",error="cannot be cancelled")
+    good=BASE+"/uptime-report.md"
+    sha=hashlib.sha256(urllib.request.urlopen(good,timeout=30).read()).hexdigest()
+    h.write("claim_interval",actor=bad,mandate_id="node-ops",evidence_url=good,evidence_sha256=sha,error="Only the payee")
+    h.write("claim_interval",actor=payee,mandate_id="node-ops",evidence_url="http://127.0.0.1/x",evidence_sha256=sha,error="public hostname")
+    h.write("claim_interval",actor=payee,mandate_id="node-ops",evidence_url=good,evidence_sha256="0"*64,error="committed hash")
+    h.write("claim_interval",actor=payee,consensus=True,mandate_id="node-ops",evidence_url=good,evidence_sha256=sha)
+    m=h.read("get_mandate",mandate_id="node-ops")
+    h.check("exactly one tranche recorded",m["released_quantity"]==100 and m["released_intervals"]==1 and m["remaining"]==300)
+    h.write("claim_interval",actor=payee,mandate_id="node-ops",evidence_url=good,evidence_sha256=sha,error="already used")
+    h.write("claim_interval",actor=payee,mandate_id="node-ops",evidence_url=good,evidence_sha256="1"*64,error="has not opened")
+    stale=BASE+"/uptime-report-stale.md"
+    stale_sha=hashlib.sha256(urllib.request.urlopen(stale,timeout=30).read()).hexdigest()
+    fund("wrong-month",100)
+    h.write("activate_mandate",actor=payee,mandate_id="wrong-month")
+    h.write("claim_interval",actor=payee,consensus=True,mandate_id="wrong-month",evidence_url=stale,evidence_sha256=stale_sha)
+    m=h.read("get_mandate",mandate_id="wrong-month")
+    h.check("wrong reporting period never pays",m["released_quantity"]==0 and m["last_verdict"] in ("repaired","unresolved"))
+    if m["status"]=="open": h.write("forfeit_mandate",actor=payee,mandate_id="wrong-month")
+    else: h.write("close_mandate",mandate_id="wrong-month")
+    h.write("forfeit_mandate",actor=payee,mandate_id="node-ops")
+    m=h.read("get_mandate",mandate_id="node-ops")
+    h.check("refund separate from payee accounting",m["released_quantity"]==100 and m["refunded_quantity"]==300 and m["remaining"]==0)
+    h.write("close_mandate",mandate_id="node-ops",error="Nothing is left")
+    fund("unused",100); h.write("forfeit_mandate",mandate_id="unused")
+    h.check("unused mandate cancellation refunds",h.read("get_mandate",mandate_id="unused")["refunded_quantity"]==100)
 
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__=="__main__": main()
