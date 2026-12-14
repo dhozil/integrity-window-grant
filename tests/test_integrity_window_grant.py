@@ -34,6 +34,10 @@ STALE_REPORT = (
     "# Uptime report\n\nmonth: 2025-03\nnode: node-eu-1\nuptime: 99.10%\n"
     "incidents: 4\n\nThis report covers March only."
 )
+FOLLOWUP_REPORT = (
+    "# Uptime report\n\nmonth: 2025-05\nnode: node-eu-1\nuptime: 99.97%\n"
+    "incidents: 0\n\nThe node served the public RPC endpoint all month."
+)
 
 OTHER_REPORT = (
     "# Newsletter\n\nThis quarter we shipped a new dashboard and hired two people."
@@ -45,6 +49,14 @@ INTACT_JSON = json.dumps(
         "verdict": "intact",
         "findings": ["the report names one month and one node", "uptime 99.95 percent"],
         "reasoning": "The report covers the reviewed interval only and matches the criteria.",
+    }
+)
+FOLLOWUP_JSON = json.dumps(
+    {
+        "report_key": "node-eu-1:2025-05",
+        "verdict": "intact",
+        "findings": ["the report names May and one node", "uptime 99.97 percent"],
+        "reasoning": "The report covers the next reviewed interval only.",
     }
 )
 REPAIRED_JSON = json.dumps(
@@ -457,6 +469,50 @@ def test_validator_compares_report_identity(direct_vm,direct_deploy):
     payload["report_key"]="node-eu-1:2025-05"
     _mock_evidence(direct_vm,FRESH_REPORT,json.dumps(payload))
     assert not validator(gl.vm.Return(result))
+
+
+def test_validator_rejects_tampered_findings(direct_vm, direct_deploy):
+    c = direct_deploy("contracts/integrity_window_grant.py")
+    _fund(direct_vm, c)
+    _settle(direct_vm, c)
+    _leader, validator, result = direct_vm._captured_validators[-1]
+
+    tampered = dict(result)
+    tampered["findings"] = ["invented historical fact"]
+    from genlayer import gl
+
+    assert not validator(gl.vm.Return(tampered))
+
+
+def test_future_prompt_uses_verified_history_without_prior_findings(
+    direct_vm, direct_deploy
+):
+    c = direct_deploy("contracts/integrity_window_grant.py")
+    _fund(direct_vm, c)
+    _settle(direct_vm, c)
+    direct_vm.warp(c.get_mandate(MANDATE_ID)["current_window_start"] + "Z")
+
+    prompts = []
+
+    def capture(prompt, **kwargs):
+        prompts.append(prompt)
+        return json.loads(FOLLOWUP_JSON)
+
+    from unittest import mock
+
+    direct_vm.clear_mocks()
+    direct_vm.mock_web(
+        r"example\.org", {"status": 200, "body": FOLLOWUP_REPORT.encode()}
+    )
+    with mock.patch("genlayer.gl.nondet.exec_prompt", side_effect=capture):
+        result = _claim(direct_vm, c, document=FOLLOWUP_REPORT)
+
+    assert result["verdict"] == "intact"
+    assert "verdict=intact" in prompts[0]
+    assert "report_key=node-eu-1:2025-04" in prompts[0]
+    assert f"evidence_sha256={_sha(FRESH_REPORT)}" in prompts[0]
+    assert "the report names one month and one node" not in prompts[0]
+    assert "uptime 99.95 percent" not in prompts[0]
 
 
 def test_noncanonical_reporting_period_is_rejected(direct_vm,direct_deploy):
