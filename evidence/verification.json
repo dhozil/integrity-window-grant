@@ -1,47 +1,47 @@
 {
-  "address": "0xB93e47d8751b966AeA599B9966Bdba06f74dcc7a",
+  "address": "0xAC4871F190B280Af72C9b6a269b2Ef64c2B04438",
   "chain_id": 61999,
-  "passed": 35,
-  "source_sha256": "f687f61d209a0439c4af66c93e64db33dcb3326dae23335196fd2b3006e91529",
+  "passed": 42,
+  "source_sha256": "2a741ed80fa16d6cf2ea8fd5ec2b272230a0521a5a1f031945efe125ed07719c",
   "transactions": [
     {
       "function": "deploy",
-      "tx": "0x97cf45c4067510e819b81397b1326084446d24152ae5c4325cb23b01382fc16d",
+      "tx": "0x163a862f878f16dc6e038e3cb004ae221e7d7a870fdef1deaf3dafae56c9e7cd",
       "execution": "SUCCESS"
     },
     {
       "function": "create_mandate",
-      "tx": "0x732db35eb5b5ec898f05a0a459a8ebe03eb9f39b8f81e37e494e821e17bf8166",
+      "tx": "0x176a8228b340e05d34b083bde0f64f7268aaa247c8b4ff32f8486d4a7d307b70",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
         "payload": {
-          "readable": "{\"funded_intervals\":3,\"funded_quantity\":300,\"mandate_binding\":\"1ee91e17e45e84f58da9f52fc3039ef6cd73ecbac57f41a8d334a79cf0bd5c53\",\"mandate_id\":\"node-ops\",\"payee\":\"0x11a6210ca204B65CFd6254108095D19a1D2BcD6D\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-12 05:00:15.152608\"}"
+          "readable": "{\"funded_intervals\":3,\"funded_quantity\":300,\"mandate_binding\":\"51c364f8ab358284cfea6adae22ad2b266193071866658feecf687be4bddd688\",\"mandate_id\":\"node-ops\",\"payee\":\"0xaE5e321672A77954B2EBD6B66EeBC8d633C0D965\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-14 06:03:35.701451\"}"
         }
       },
       "votes": {
-        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree"
+        "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "create_mandate",
-      "tx": "0x6f09c9eed2ef909ca572c67c6abfe24c6285fc5a01cd135d1c8764b2d2e943d7",
+      "tx": "0x7133b118d9469f473bf8374fa8faf177fa5de3ed9e6ae0024840cd01703096d3",
       "execution": "ERROR",
       "result": {
         "status": "rollback",
         "payload": "Tranche must be a positive u256"
       },
       "votes": {
-        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+        "0x1B490819e040562a5fb40CD64B1c70D4419c38d1": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "top_up",
-      "tx": "0xc85af596304619e6837c9b59ba9e5a74377d37444d85aff9db1f440ed4504597",
+      "tx": "0xaa4505ac613e26c57c5f0c838c28e639e1d8cbb1d00b39809e750005cc45743d",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
@@ -50,48 +50,18 @@
         }
       },
       "votes": {
-        "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "agree"
+        "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "activate_mandate",
-      "tx": "0x306e5940ea8da9cf5b4b65bb2148f72a78ee957e12258f2f700fe02245c41a93",
+      "tx": "0x703e8f90a6f8b5ca246afa8ee86635e759ef662e9e9cb5bb61999b86e8ee16f9",
       "execution": "ERROR",
       "result": {
         "status": "rollback",
         "payload": "Only the payee can activate this mandate"
-      },
-      "votes": {
-        "0x813890bC5bEDEB4F5437570962379F04738F18Cb": "agree"
-      },
-      "stderr": "",
-      "consensus": false
-    },
-    {
-      "function": "activate_mandate",
-      "tx": "0xc50e8cac6f5028ffeb94c1c4b55f333b8aae17c9008c3e216aed85bde021c6a7",
-      "execution": "SUCCESS",
-      "result": {
-        "status": "return",
-        "payload": {
-          "readable": "{\"active\":true,\"mandate_id\":\"node-ops\"}"
-        }
-      },
-      "votes": {
-        "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree"
-      },
-      "stderr": "",
-      "consensus": false
-    },
-    {
-      "function": "forfeit_mandate",
-      "tx": "0x0784471c245fd2d1bf6c763fdd344432d322fa10905e32b6bee8be0e79c72753",
-      "execution": "ERROR",
-      "result": {
-        "status": "rollback",
-        "payload": "Active mandate cannot be cancelled by requester"
       },
       "votes": {
         "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree"
@@ -100,70 +70,117 @@
       "consensus": false
     },
     {
+      "function": "activate_mandate",
+      "tx": "0x02b713dd37d90091eb4d22d99ccc2483e8aad22deb8cab8259515077b9aea0f0",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"active\":true,\"mandate_id\":\"node-ops\"}"
+        }
+      },
+      "votes": {
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "forfeit_mandate",
+      "tx": "0x91f7fce263e27045d3644a9821a6aa93dcb7918e67de3d8585da4b23a443daf4",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "Active mandate cannot be cancelled by requester"
+      },
+      "votes": {
+        "0x1B490819e040562a5fb40CD64B1c70D4419c38d1": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
       "function": "claim_interval",
-      "tx": "0x1514883fccaa73a6a70c9781e4883490401465d4907e0cb021454850bdc70438",
+      "tx": "0x4d4d0add53c5ba52060bfc8b94973d15b4f9b918d7534c9c8eb7b63a1da72a6b",
       "execution": "ERROR",
       "result": {
         "status": "rollback",
         "payload": "Only the payee can claim an interval"
       },
       "votes": {
-        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree"
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "claim_interval",
-      "tx": "0x1cc88045deaa1d1041f1e36aa9d48ad2a181184a2d0b30d98d6e582086627883",
+      "tx": "0x449d1230f4bc670c15251bd5c144d1dd9c823c6d29cc005c6cccd9623bd39161",
       "execution": "ERROR",
       "result": {
         "status": "rollback",
         "payload": "Evidence URL must use a public hostname"
       },
       "votes": {
-        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree"
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "claim_interval",
-      "tx": "0xb40385101893b55d1c5209a9729aa832118616b3f0ce4cf25c669b2d22b42e4a",
+      "tx": "0xa4b3f0923f02c4477f70e786893c5a5dbb66fc350aa1bf9bcaab6975d159ab81",
       "execution": "ERROR",
       "result": {
         "status": "rollback",
         "payload": "Evidence does not match the committed hash"
       },
       "votes": {
-        "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree"
+        "0x1B490819e040562a5fb40CD64B1c70D4419c38d1": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "claim_interval",
-      "tx": "0x3a3a2893a8de6c876b0a88f9ab617b80df6a244a561bccc3f7de3197434b7af3",
+      "tx": "0x2533500ca7b3b805a400823b254acd3c72d9792d54073e44f884ab409e44bc1d",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
         "payload": {
-          "readable": "{\"evidence_sha256\":\"c59db430b2656ef1084718177c89e26a0dd69e66d5b07513f60fd9bebfedefb9\",\"findings\":[\"The report identifies \\\"month: 2025-04\\\" and \\\"node: node-eu-1\\\".\",\"It states \\\"uptime: 99.95%\\\" and \\\"incidents: 1\\\".\",\"It describes \\\"One incident on 2025-04-11 between 03:12 and 03:33 UTC\\\".\"],\"interval_no\":0,\"mandate_id\":\"node-ops\",\"next_window_deadline\":\"2026-12-12 06:00:15.152608\",\"paid\":100,\"reasoning\":\"The evidence identifies the required node and April 2025 reporting period, with measured uptime and an incident count. The December 2026 claim window does not change the explicitly commissioned archival reporting period. No earlier release exists, and the document does not establish coverage of another reporting month, so reuse or shifted-period treatment is not justified.\",\"released_intervals\":1,\"released_quantity\":100,\"remaining\":300,\"settlement_binding\":\"eb54aa5eace5f90eb02a7ff5b2971f2454b566be58dcfca8639f970e0e0791ea\",\"status\":\"open\",\"verdict\":\"intact\"}"
+          "readable": "{\"evidence_sha256\":\"c59db430b2656ef1084718177c89e26a0dd69e66d5b07513f60fd9bebfedefb9\",\"findings\":[\"Report: node-eu-1:2025-04\",\"Verdict: intact\",\"SHA-256: c59db430b2656ef1084718177c89e26a0dd69e66d5b07513f60fd9bebfedefb9\"],\"interval_no\":0,\"mandate_id\":\"node-ops\",\"next_window_deadline\":\"2026-12-14 07:03:35.701451\",\"paid\":100,\"reasoning\":\"The report satisfies the criteria for this interval. One tranche is due.\",\"released_intervals\":1,\"released_quantity\":100,\"remaining\":300,\"settlement_binding\":\"d65ad402a0efcbce3c0294aea9dd9d976366eeb5b7d3a3fdb1fe72a52ae607d9\",\"status\":\"open\",\"verdict\":\"intact\"}"
         }
       },
       "votes": {
-        "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "idle",
-        "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "agree",
+        "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "agree",
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
+        "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "idle",
         "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree",
-        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree",
         "0xee46B9Dc4c860149B1d140840284e5374854e746": "idle"
       },
       "stderr": "",
       "consensus": true,
+      "settlement": {
+        "evidence_sha256": "c59db430b2656ef1084718177c89e26a0dd69e66d5b07513f60fd9bebfedefb9",
+        "evidence_url": "https://raw.githubusercontent.com/dhozil/integrity-window-grant/523814c33d15f3cc84046c3e1308b209de4a8f1a/evidence/uptime-report.md",
+        "findings": [
+          "Report: node-eu-1:2025-04",
+          "Verdict: intact",
+          "SHA-256: c59db430b2656ef1084718177c89e26a0dd69e66d5b07513f60fd9bebfedefb9"
+        ],
+        "interval_no": 0,
+        "mandate_id": "node-ops",
+        "opened_at": "2026-12-14 05:05:01.597850",
+        "reasoning": "The report satisfies the criteria for this interval. One tranche is due.",
+        "report_key": "node-eu-1:2025-04",
+        "settled_at": "2026-12-14 05:05:01.597850",
+        "settlement_binding": "d65ad402a0efcbce3c0294aea9dd9d976366eeb5b7d3a3fdb1fe72a52ae607d9",
+        "verdict": "intact"
+      },
       "messages": [
         {
           "messageType": "0",
-          "recipient": "0x11a6210ca204B65CFd6254108095D19a1D2BcD6D",
+          "recipient": "0xaE5e321672A77954B2EBD6B66EeBC8d633C0D965",
           "value": 100,
           "data": "",
           "onAcceptance": false
@@ -176,57 +193,11 @@
     },
     {
       "function": "claim_interval",
-      "tx": "0x01a28fd8ebeca49663654c73b1a99daca4156ace1286e5d35116959642bf0dcd",
+      "tx": "0x66fecfb419e903cb036fa5a27c7c022036e3b5dd9f14c831e333d5e79a3ac4e5",
       "execution": "ERROR",
       "result": {
         "status": "rollback",
         "payload": "Evidence was already used for this mandate"
-      },
-      "votes": {
-        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree"
-      },
-      "stderr": "",
-      "consensus": false
-    },
-    {
-      "function": "claim_interval",
-      "tx": "0xe8bf1b8ad5f3ada5ba41cfd76db6b22bfab8665348d96c06e8d27a83848c97d5",
-      "execution": "ERROR",
-      "result": {
-        "status": "rollback",
-        "payload": "The next interval has not opened"
-      },
-      "votes": {
-        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree"
-      },
-      "stderr": "",
-      "consensus": false
-    },
-    {
-      "function": "create_mandate",
-      "tx": "0x9f638338e83656e6808f96f66d7ad297189971d902f21fa5aeea07b8dcee04ac",
-      "execution": "SUCCESS",
-      "result": {
-        "status": "return",
-        "payload": {
-          "readable": "{\"funded_intervals\":1,\"funded_quantity\":100,\"mandate_binding\":\"6354708cd2c3128dcf391669c6a99e4f799c5b04b57dabb98c5a185037fbdac0\",\"mandate_id\":\"wrong-month\",\"payee\":\"0x11a6210ca204B65CFd6254108095D19a1D2BcD6D\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-12 05:02:44.400948\"}"
-        }
-      },
-      "votes": {
-        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
-      },
-      "stderr": "",
-      "consensus": false
-    },
-    {
-      "function": "activate_mandate",
-      "tx": "0xf35e0495d1ca7b34c2b67ae8a65f2baab57a40971582df166f7505cde2746e00",
-      "execution": "SUCCESS",
-      "result": {
-        "status": "return",
-        "payload": {
-          "readable": "{\"active\":true,\"mandate_id\":\"wrong-month\"}"
-        }
       },
       "votes": {
         "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "agree"
@@ -236,23 +207,86 @@
     },
     {
       "function": "claim_interval",
-      "tx": "0xb6822085f43d68a628e4c27e609c77b1586a356b3f9512d064cf4efee3c939c8",
+      "tx": "0x3cd5ee809fc81e0947141d6175fd762841709a66af24676abcdc096d57a2c107",
+      "execution": "ERROR",
+      "result": {
+        "status": "rollback",
+        "payload": "The next interval has not opened"
+      },
+      "votes": {
+        "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "create_mandate",
+      "tx": "0x7de327360cab810e7063ae68dbff7a9b4054c3f3736dbea44d75b7dbdbc3b4d1",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
         "payload": {
-          "readable": "{\"evidence_sha256\":\"1c020b123aa2b7c0a79e1dcd0f504f4f5e4feec6f448ae600a197ca0451e4bc5\",\"findings\":[\"The document identifies \\\"month: 2025-03\\\" and \\\"node: node-eu-1\\\".\",\"It reports \\\"uptime: 99.10%\\\" and \\\"incidents: 4\\\".\",\"It explicitly states: \\\"This report covers March only\\\".\"],\"interval_no\":0,\"mandate_id\":\"wrong-month\",\"next_window_deadline\":\"2026-12-12 05:02:44.400948\",\"paid\":0,\"reasoning\":\"The criteria require an archival report for April 2025, independently of the claim window. The evidence instead documents March 2025, so it does not substantiate the required April report. Under the specified rule for a document covering a different reporting period, this is repaired. The report key identifies the underlying March report.\",\"released_intervals\":0,\"released_quantity\":0,\"remaining\":100,\"settlement_binding\":\"4e0ae7586865ba9eb59472ef10f36905d152a3b10c2991dd4d38ac7705e91352\",\"status\":\"open\",\"verdict\":\"repaired\"}"
+          "readable": "{\"funded_intervals\":1,\"funded_quantity\":100,\"mandate_binding\":\"75af443cf354c9ba414f3133860d4a8fe8be92c611f992f0ea1b3c8e1ff6748a\",\"mandate_id\":\"wrong-month\",\"payee\":\"0xaE5e321672A77954B2EBD6B66EeBC8d633C0D965\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-14 06:05:53.793748\"}"
         }
       },
       "votes": {
-        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "idle",
-        "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "idle",
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "activate_mandate",
+      "tx": "0x7b24ef0bda42556d52d7c73fda73fe18b488104a8e3b1a62f26574038ae0fe5c",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"active\":true,\"mandate_id\":\"wrong-month\"}"
+        }
+      },
+      "votes": {
+        "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "agree"
+      },
+      "stderr": "",
+      "consensus": false
+    },
+    {
+      "function": "claim_interval",
+      "tx": "0x443b8cd03aee411cd2f6d142a9c090952a8a29c55bece9cdf446a49eb7ed6aaf",
+      "execution": "SUCCESS",
+      "result": {
+        "status": "return",
+        "payload": {
+          "readable": "{\"evidence_sha256\":\"1c020b123aa2b7c0a79e1dcd0f504f4f5e4feec6f448ae600a197ca0451e4bc5\",\"findings\":[\"Report: node-eu-1:2025-03\",\"Verdict: repaired\",\"SHA-256: 1c020b123aa2b7c0a79e1dcd0f504f4f5e4feec6f448ae600a197ca0451e4bc5\"],\"interval_no\":0,\"mandate_id\":\"wrong-month\",\"next_window_deadline\":\"2026-12-14 06:05:53.793748\",\"paid\":0,\"reasoning\":\"The report is not specific to this interval. A correction may be submitted within the window.\",\"released_intervals\":0,\"released_quantity\":0,\"remaining\":100,\"settlement_binding\":\"f1dc94909c9978263e0fcb303b7e184740e14a8006680d639cc32fe8ae483095\",\"status\":\"open\",\"verdict\":\"repaired\"}"
+        }
+      },
+      "votes": {
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
         "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
-        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree",
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree",
         "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree"
       },
       "stderr": "",
       "consensus": true,
+      "settlement": {
+        "evidence_sha256": "1c020b123aa2b7c0a79e1dcd0f504f4f5e4feec6f448ae600a197ca0451e4bc5",
+        "evidence_url": "https://raw.githubusercontent.com/dhozil/integrity-window-grant/523814c33d15f3cc84046c3e1308b209de4a8f1a/evidence/uptime-report-stale.md",
+        "findings": [
+          "Report: node-eu-1:2025-03",
+          "Verdict: repaired",
+          "SHA-256: 1c020b123aa2b7c0a79e1dcd0f504f4f5e4feec6f448ae600a197ca0451e4bc5"
+        ],
+        "interval_no": 0,
+        "mandate_id": "wrong-month",
+        "opened_at": "2026-12-14 05:06:15.364482",
+        "reasoning": "The report is not specific to this interval. A correction may be submitted within the window.",
+        "report_key": "node-eu-1:2025-03",
+        "settled_at": "2026-12-14 05:06:15.364482",
+        "settlement_binding": "f1dc94909c9978263e0fcb303b7e184740e14a8006680d639cc32fe8ae483095",
+        "verdict": "repaired"
+      },
       "messages": [],
       "lifecycle": {
         "state": "finalized",
@@ -261,7 +295,7 @@
     },
     {
       "function": "forfeit_mandate",
-      "tx": "0xdc91a7f00cb4f74846d2972a51092f1feb0bcfb16722b8ae1df26e57330a0a80",
+      "tx": "0x9f9a6d66595a28bc8f18afd3a4a96216a5be0261b437768fb42e56f2c636a67b",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
@@ -270,7 +304,7 @@
         }
       },
       "votes": {
-        "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "agree"
+        "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "agree"
       },
       "stderr": "",
       "consensus": false,
@@ -290,7 +324,7 @@
     },
     {
       "function": "forfeit_mandate",
-      "tx": "0x00a856c10f5617b0acd8a801d8fc80843c5762bbb9e6d495b9e411fd09e24197",
+      "tx": "0x69be1e6a7484c5da36ba3fdc932a478e20c1b89699268b63d55ac0a74aa54752",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
@@ -299,7 +333,7 @@
         }
       },
       "votes": {
-        "0xee46B9Dc4c860149B1d140840284e5374854e746": "agree"
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree"
       },
       "stderr": "",
       "consensus": false,
@@ -319,37 +353,37 @@
     },
     {
       "function": "close_mandate",
-      "tx": "0xb5af78cbf246c330ecb329ceaceafe8bd7e9a37085b40a5e6e6b5c2713cca028",
+      "tx": "0xb2c6c3fcdd5c8f3e4f20e38d097713828abe843513daceadfea1aae85a20da15",
       "execution": "ERROR",
       "result": {
         "status": "rollback",
         "payload": "Nothing is left to return"
       },
       "votes": {
-        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree"
+        "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "create_mandate",
-      "tx": "0x13c15a69c7548f7d331eedbc857c0489e9d218147384120ed7a89f8dcb359093",
+      "tx": "0xa91336accefbd117fdf5d98ec48c2e7763466079dbb811d26f3f53b347a4ab84",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
         "payload": {
-          "readable": "{\"funded_intervals\":1,\"funded_quantity\":100,\"mandate_binding\":\"c24459dd80cbe56c85b44b65ae8c0cc5a8d0d1eddb0baf420dbcc4b1251265d1\",\"mandate_id\":\"unused\",\"payee\":\"0x11a6210ca204B65CFd6254108095D19a1D2BcD6D\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-12 05:04:44.232813\"}"
+          "readable": "{\"funded_intervals\":1,\"funded_quantity\":100,\"mandate_binding\":\"bc505efd794c56fe4b4704eca9757ff6b01b7158469ce09004a70dc97d8f6e0b\",\"mandate_id\":\"unused\",\"payee\":\"0xaE5e321672A77954B2EBD6B66EeBC8d633C0D965\",\"requester\":\"0x646454E139609564ae2bbDA7762bB4ADaA01B467\",\"status\":\"open\",\"window_deadline\":\"2026-12-14 06:07:15.316329\"}"
         }
       },
       "votes": {
-        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree"
+        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree"
       },
       "stderr": "",
       "consensus": false
     },
     {
       "function": "forfeit_mandate",
-      "tx": "0x658957e0f2ce74666a06e5d3c6d732d137bf37539d94eb4c918ba875883b397b",
+      "tx": "0x70e0cf17bddbc2ff729b7592ecdb8fb1f3021a9fa9c9c863fc8cc95383ce79b3",
       "execution": "SUCCESS",
       "result": {
         "status": "return",
@@ -358,7 +392,7 @@
         }
       },
       "votes": {
-        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree"
+        "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree"
       },
       "stderr": "",
       "consensus": false,

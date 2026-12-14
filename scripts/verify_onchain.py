@@ -22,7 +22,7 @@ class Harness:
         (ROOT/"evidence/verification.json").write_text(json.dumps({
             "address":self.address,"chain_id":int(g.studionet.id),"passed":self.passed,
             "source_sha256":hashlib.sha256((ROOT/CONTRACT).read_bytes()).hexdigest(),
-            "transactions":self.records},indent=2)+"\n")
+            "transactions":self.records},indent=2)+"\n",encoding="utf-8",newline="\n")
     def check(self,label,ok):
         assert ok,label
         self.passed+=1; print("PASS",label,flush=True); self.save()
@@ -43,7 +43,8 @@ class Harness:
             self.check(fn+" executes",leader.get("execution_result")=="SUCCESS")
             if consensus:
                 votes=cd.get("votes") or {}
-                self.check(fn+" validator agreement",sum(str(v).lower()=="agree" for v in votes.values())>=2 and not any(str(v).lower()=="disagree" for v in votes.values()))
+                agree=sum(str(v).lower()=="agree" for v in votes.values())
+                self.check(fn+" validator majority",agree>=3 and 2*agree>len(votes))
         return rc
     def read(self,fn,**kwargs):
         return self.client.read_contract(address=self.address,function_name=fn,kwargs=kwargs)
@@ -58,18 +59,22 @@ class Harness:
         for record in self.records:
             if record.get("execution") != "SUCCESS": continue
             fn=record["function"]
-            if fn not in ("claim_interval","forfeit_mandate","close_mandate","settle_ceremony"): continue
+            if fn not in ("claim_interval","forfeit_mandate","close_mandate"): continue
             payload=(record.get("result") or {}).get("payload") or {}
-            if not isinstance(payload,dict) or "readable" not in payload: continue
+            assert isinstance(payload,dict) and "readable" in payload,fn+" missing result"
             result=json.loads(payload["readable"])
-            expected=(result.get("paid",0) if fn=="claim_interval" else
-                      result["participants"]*100 if fn=="settle_ceremony" else
-                      result.get("returned_quantity",0))
+            expected=result["paid"] if fn=="claim_interval" else result["returned_quantity"]
             transaction=self.client.get_transaction(record["tx"])
             messages=transaction.get("messages") or []
             record["messages"]=messages
             record["lifecycle"]=transaction.get("lifecycle")
+            if record.get("consensus"):
+                self.check(fn+" accepted by network",(record["lifecycle"] or {}).get("outcome")=="accepted")
             self.check(fn+" emits exact transfer total",sum(int(m["value"]) for m in messages)==expected)
+            if fn=="claim_interval" and expected:
+                mandate=self.read("get_mandate",mandate_id=result["mandate_id"])
+                self.check("payment targets fixed payee",len(messages)==1 and
+                    messages[0]["recipient"].lower()==mandate["payee"].lower())
             if fn in ("forfeit_mandate","close_mandate") and expected:
                 self.check("refund targets original requester",len(messages)==1 and
                     messages[0]["recipient"].lower()==result["returned_to"].lower())
@@ -100,8 +105,30 @@ CRITERIA=("Review one archival uptime report for node-eu-1 for April 2025. It mu
           "window is when the report is reviewed, not when uptime occurred.")
 
 def scenario(h):
-    import urllib.request
     payee,bad=accounts.create_account(),accounts.create_account()
+    try:
+        run_claims(h,payee,bad)
+    except Exception:
+        # The test payee is ephemeral. Surrender any open grants before exit.
+        for mid in ("wrong-month","node-ops"):
+            try:
+                m=h.read("get_mandate",mandate_id=mid)
+                if m["payee"].lower()==payee.address.lower() and m["status"]=="open":
+                    h.write("forfeit_mandate",actor=payee,mandate_id=mid)
+            except Exception as exc:
+                print("Cleanup check",mid,type(exc).__name__,flush=True)
+        raise
+
+def run_claims(h,payee,bad):
+    import urllib.request
+    def verify_settlement(mid, month, digest, mandate):
+        settled=h.read("get_settlement",mandate_id=mid,interval_no=0)
+        h.records[-1]["settlement"]=settled
+        report_key="node-eu-1:"+month
+        expected=[f"Report: {report_key}",f"Verdict: {mandate['last_verdict']}",f"SHA-256: {digest}"]
+        h.check(mid+" stored report and digest",settled["report_key"]==report_key and
+                settled["evidence_sha256"]==digest and settled["verdict"]==mandate["last_verdict"])
+        h.check(mid+" deterministic findings",settled["findings"]==mandate["last_findings"]==expected)
     def fund(mid,amount=300):
         h.write("create_mandate",value=amount,mandate_id=mid,payee=payee.address,
             label="Archival monthly node report review",criteria=CRITERIA,interval_tranche=100,interval_seconds=3600)
@@ -120,6 +147,7 @@ def scenario(h):
     h.write("claim_interval",actor=payee,consensus=True,mandate_id="node-ops",evidence_url=good,evidence_sha256=sha)
     m=h.read("get_mandate",mandate_id="node-ops")
     h.check("exactly one tranche recorded",m["released_quantity"]==100 and m["released_intervals"]==1 and m["remaining"]==300)
+    verify_settlement("node-ops","2025-04",sha,m)
     h.write("claim_interval",actor=payee,mandate_id="node-ops",evidence_url=good,evidence_sha256=sha,error="already used")
     h.write("claim_interval",actor=payee,mandate_id="node-ops",evidence_url=good,evidence_sha256="1"*64,error="has not opened")
     stale=BASE+"/uptime-report-stale.md"
@@ -129,6 +157,7 @@ def scenario(h):
     h.write("claim_interval",actor=payee,consensus=True,mandate_id="wrong-month",evidence_url=stale,evidence_sha256=stale_sha)
     m=h.read("get_mandate",mandate_id="wrong-month")
     h.check("wrong reporting period never pays",m["released_quantity"]==0 and m["last_verdict"] in ("repaired","unresolved"))
+    verify_settlement("wrong-month","2025-03",stale_sha,m)
     if m["status"]=="open": h.write("forfeit_mandate",actor=payee,mandate_id="wrong-month")
     else: h.write("close_mandate",mandate_id="wrong-month")
     h.write("forfeit_mandate",actor=payee,mandate_id="node-ops")

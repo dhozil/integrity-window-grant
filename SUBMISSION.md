@@ -9,14 +9,12 @@ and unpaid terminal allocations refund the requester without AI; refunds are tra
 separately from payments.
 
 Repository: https://github.com/dhozil/integrity-window-grant
-Live studionet address: `0xB93e47d8751b966AeA599B9966Bdba06f74dcc7a`
+Live studionet address: `0xAC4871F190B280Af72C9b6a269b2Ef64c2B04438`
 Source: `contracts/integrity_window_grant.py`
-Deployment transaction: `0x97cf45c4067510e819b81397b1326084446d24152ae5c4325cb23b01382fc16d`
+Deployment transaction: `0x163a862f878f16dc6e038e3cb004ae221e7d7a870fdef1deaf3dafae56c9e7cd`
 
-Lint passed; 19 local tests and 35 on-chain checks passed. Real consensus
-verified a paid archival April report and an unpaid wrong-month report. Source bytes
-match the deployment. `evidence/verification.json` preserves every transaction,
-validator vote, verdict and emitted transfer. README explains the flow, evidence
-boundary, reproduction and which timing cases were tested with local clock warps.
+## What did you change?
 
-Demo reports are archival fixtures, not claims about live node uptime.
+I removed leader-written findings and reasoning from claim history. Each validator independently fetches the evidence, verifies its SHA-256 and reruns the review. The full decision must match on verdict, canonical report key and evidence hash. The contract builds the displayed findings and explanation deterministically. Later prompts receive only those three verified fields and the on-chain interval number.
+
+A local two-interval regression injects fabricated approval and confirms it never reaches storage or the next leader or validator prompt. Lint and 22 local tests passed. On Studionet, 42 checks confirmed matching source bytes, stored findings, a 100-wei payment message for April and no payment for March. Both claims finalized with 3 agree, 2 idle and 0 disagree. See evidence/verification.json.
